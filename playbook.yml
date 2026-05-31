@@ -1,0 +1,41 @@
+---
+- name: Manage three Ubuntu containers
+  hosts: ubuntu          # the [ubuntu] group from inventory.ini
+  gather_facts: false    # skip fact-gathering; we don't need it for this lab
+  become: true           # run tasks as root via sudo
+
+  tasks:
+    # ── ping ─────────────────────────────────────────────────────────
+    # Confirms SSH works AND that a usable Python is present on the node.
+    - name: 1) Test connection and Python (ping)
+      ansible.builtin.ping:
+
+    # ── command ──────────────────────────────────────────────────────
+    # Runs a simple command (no shell pipes/redirects). 'hostname' lets us
+    # see each container answer with its own name. changed_when:false marks
+    # it green/"ok" because reading the hostname changes nothing.
+    - name: 2) Run a simple command (command)
+      ansible.builtin.command: hostname
+      register: hostname_result
+      changed_when: false
+
+    - name: Show what each node reported
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} reports hostname -> {{ hostname_result.stdout }}"
+
+    # ── apt ──────────────────────────────────────────────────────────
+    # Installs a package. update_cache refreshes the package index first
+    # (the image was built with the apt lists removed to stay small).
+    - name: 3) Install the nginx package (apt)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    # ── service ──────────────────────────────────────────────────────
+    # Ensures the nginx service is started. Running it again does nothing
+    # (idempotent) — that's the whole point of Ansible.
+    - name: 4) Make sure nginx is running (service)
+      ansible.builtin.service:
+        name: nginx
+        state: started
