@@ -68,9 +68,9 @@ services:
     working_dir: /ansible
     environment:
       ANSIBLE_CONFIG: /ansible/ansible.cfg
+    ports:
+      - "5000:5000"          # the dashboard -> open http://localhost:5000
     volumes:
-      # Mount THIS folder into the control node so it sees
-      # ansible.cfg, inventory.ini and playbook.yml at /ansible
       - .:/ansible
     build:
       context: .
@@ -79,8 +79,9 @@ services:
         RUN apt-get update && \
             apt-get install -y sshpass openssh-client && \
             rm -rf /var/lib/apt/lists/* && \
-            pip install --no-cache-dir ansible
+            pip install --no-cache-dir ansible flask
         CMD ["sleep", "infinity"]
+    command: python app.py   # start the dashboard instead of idling
     depends_on:
       - node1
       - node2
